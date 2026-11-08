@@ -14,6 +14,9 @@ const loose = z.record(z.string(), z.unknown());
 
 export const commandSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('renameProject'), name: z.string().min(1).max(120) }),
+  z.object({ kind: z.literal('addPage'), title: z.string().min(1).max(120) }),
+  z.object({ kind: z.literal('renamePage'), pageId: id, title: z.string().min(1).max(120) }),
+  z.object({ kind: z.literal('removePage'), pageId: id }),
   z.object({ kind: z.literal('updateMeta'), patch: loose }),
   z.object({ kind: z.literal('addSection'), pageId: id, sectionType: z.enum(SECTION_TYPES), index: z.number().int().min(0).optional() }),
   z.object({ kind: z.literal('removeSection'), ...at }),

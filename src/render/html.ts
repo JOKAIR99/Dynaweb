@@ -281,12 +281,32 @@ export function anchorFor(sections: Section[], index: number): string {
   return earlier === 0 ? base : `${base}-${earlier + 1}`;
 }
 
+/**
+ * Relative link from one page to another in the exported folder layout:
+ * the home page is index.html, every other page is <slug>/index.html.
+ */
+export function pageHref(from: Project['pages'][number], to: Project['pages'][number]): string {
+  const up = from.slug ? '../' : '';
+  return to.slug ? `${up}${to.slug}/` : up || './';
+}
+
+/** On multi-page sites, adds links to the other pages at the end of the main navigation. */
+function withPageLinks(body: string, project: Project, current: Project['pages'][number]): string {
+  if (project.pages.length < 2) return body;
+  const links = project.pages
+    .filter((p) => p.id !== current.id)
+    .map((p) => `<li><a href="${esc(pageHref(current, p))}">${esc(p.title)}</a></li>`)
+    .join('');
+  return body.replace('</ul></nav>', `${links}</ul></nav>`);
+}
+
 export function renderPage(project: Project, opts: RenderOptions): string {
   pageLanguage = project.meta.language;
   const page = project.pages.find((p) => p.id === opts.pageId) ?? project.pages[0];
   const t = project.theme;
   const editor = opts.mode === 'editor';
-  const body = page.sections.map((s, i) => renderSection(s, anchorFor(page.sections, i))).join('\n');
+  const sectionsHtml = page.sections.map((s, i) => renderSection(s, anchorFor(page.sections, i))).join(String.fromCharCode(10));
+  const body = withPageLinks(sectionsHtml, project, page);
   const editorBits = editor
     ? `<style>${EDITOR_CSS}</style><script>
 document.addEventListener('click', function (e) {

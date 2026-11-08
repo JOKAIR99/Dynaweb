@@ -29,6 +29,7 @@ export function Editor({ initial, store, onClose }: Props) {
   const [pageId, setPageId] = useState(project.pages[0].id);
   const [selectedId, setSelectedId] = useState<string | null>(project.pages[0].sections[1]?.id ?? null);
   const [selectedElement, setSelectedElement] = useState<string | null>(null);
+  const [newPageTitle, setNewPageTitle] = useState('');
   const [device, setDevice] = useState<Device>('desktop');
   const [zoomChoice, setZoomChoice] = useState<number | 'fit'>('fit');
   const [canvasWidth, setCanvasWidth] = useState(1280);
@@ -166,11 +167,39 @@ export function Editor({ initial, store, onClose }: Props) {
 
       <aside className="ed-left" aria-label="Structure">
         <h2 className="ed-h">Pages</h2>
-        <ul className="ed-list">
+        <ul className="ed-list ed-pages">
           {project.pages.map((p) => (
-            <li key={p.id}><button type="button" aria-current={p.id === page.id} onClick={() => setPageId(p.id)}>{p.title}</button></li>
+            <li key={p.id}>
+              <button type="button" aria-current={p.id === page.id} onClick={() => { setPageId(p.id); setSelectedId(null); setSelectedElement(null); }}>
+                {p.title} <span className="ed-hint">/{p.slug}</span>
+              </button>
+              {p.id === page.id && (
+                <span className="ed-layer-tools">
+                  <button type="button" aria-label={`Rename page ${p.title}`} onClick={() => {
+                    const title = window.prompt('Page name', p.title)?.trim();
+                    if (title) dispatch({ kind: 'renamePage', pageId: p.id, title });
+                  }}>Rename</button>
+                  {p.slug !== '' && (
+                    <button type="button" className="ed-danger" aria-label={`Delete page ${p.title}`} onClick={() => {
+                      if (!window.confirm(`Delete the page "${p.title}" and its sections? Undo can bring it back.`)) return;
+                      dispatch({ kind: 'removePage', pageId: p.id });
+                      setPageId(project.pages[0].id);
+                    }}>Delete</button>
+                  )}
+                </span>
+              )}
+            </li>
           ))}
         </ul>
+        <form className="ed-row" onSubmit={(e) => {
+          e.preventDefault();
+          const title = newPageTitle.trim();
+          if (!title) return;
+          if (dispatch({ kind: 'addPage', title })) setNewPageTitle('');
+        }}>
+          <input type="text" aria-label="New page name" placeholder="New page name" maxLength={120} value={newPageTitle} onChange={(e) => setNewPageTitle(e.target.value)} />
+          <button type="submit" disabled={!newPageTitle.trim()}>Add</button>
+        </form>
         <h2 className="ed-h">Sections</h2>
         <ol className="ed-list ed-layers">
           {page.sections.map((s, i) => (

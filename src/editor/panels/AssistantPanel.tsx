@@ -16,7 +16,7 @@ interface Props {
 }
 
 const KIND_LABELS: Record<Command['kind'], string> = {
-  renameProject: 'Rename the project', updateMeta: 'Update the brief', addSection: 'Add a section', removeSection: 'Remove a section',
+  renameProject: 'Rename the project', addPage: 'Add a page', renamePage: 'Rename a page', removePage: 'Remove a page', updateMeta: 'Update the brief', addSection: 'Add a section', removeSection: 'Remove a section',
   duplicateSection: 'Duplicate a section', moveSection: 'Move a section', renameSection: 'Rename a section', updateContent: 'Edit content',
   updateItem: 'Edit an item', addItem: 'Add an item', removeItem: 'Remove an item', updateStyle: 'Change the style',
   addAnimation: 'Add an animation', removeAnimation: 'Remove an animation', updateAnimation: 'Adjust an animation',

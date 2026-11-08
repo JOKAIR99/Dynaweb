@@ -13,6 +13,10 @@ import type { IdGenerator } from './ids';
  */
 export type Command =
   | { kind: 'renameProject'; name: string }
+  /** Adds a page with navigation, hero and footer copied from the first page's style. */
+  | { kind: 'addPage'; title: string }
+  | { kind: 'renamePage'; pageId: string; title: string }
+  | { kind: 'removePage'; pageId: string }
   | { kind: 'updateMeta'; patch: Partial<ProjectMeta> }
   | { kind: 'addSection'; pageId: string; sectionType: SectionType; index?: number }
   | { kind: 'removeSection'; pageId: string; sectionId: string }
@@ -74,8 +78,47 @@ function reIdSection(section: Section, ids: IdGenerator): Section {
   };
 }
 
+/** URL-safe page slug from a title. */
+export function slugify(title: string): string {
+  return title.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'page';
+}
+
+function uniqueSlug(project: Project, wanted: string): string {
+  const taken = new Set(project.pages.map((p) => p.slug));
+  if (!taken.has(wanted)) return wanted;
+  let n = 2;
+  while (taken.has(`${wanted}-${n}`)) n++;
+  return `${wanted}-${n}`;
+}
+
 function reduce(project: Project, cmd: Command, ids: IdGenerator): Project {
   switch (cmd.kind) {
+    case 'addPage': {
+      const slug = uniqueSlug(project, slugify(cmd.title));
+      const sections = (['navigation', 'hero', 'footer'] as const).map((type) => {
+        const copy = project.pages[0].sections.find((s) => s.type === type);
+        const fresh = createSection(type, ids);
+        // Keep the site's navigation and footer content so every page looks like one site.
+        return copy && type !== 'hero' ? { ...reIdSection(copy, ids), name: copy.name } : fresh;
+      });
+      return { ...project, pages: [...project.pages, { id: ids('page'), slug, title: cmd.title, sections }] };
+    }
+
+    case 'renamePage':
+      return mapPage(project, cmd.pageId, (page) => ({
+        ...page,
+        title: cmd.title,
+        // The home page keeps the empty slug; other pages follow their title.
+        slug: page.slug === '' ? '' : uniqueSlug({ ...project, pages: project.pages.filter((p) => p.id !== page.id) }, slugify(cmd.title)),
+      }));
+
+    case 'removePage': {
+      const target = project.pages.find((p) => p.id === cmd.pageId);
+      if (!target) fail(`page not found: ${cmd.pageId}`);
+      if (target.slug === '') fail('the home page cannot be removed');
+      return { ...project, pages: project.pages.filter((p) => p.id !== cmd.pageId) };
+    }
+
     case 'renameProject':
       return { ...project, name: cmd.name };
 
