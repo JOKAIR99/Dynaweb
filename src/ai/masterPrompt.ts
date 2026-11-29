@@ -59,7 +59,7 @@ Semantic HTML, keyboard access, visible focus, labelled forms, WCAG AA contrast,
 
 HOW TO ANSWER
 Do not write HTML. Propose changes to the structured site model as a JSON array of Dynaweb commands. Section types available as building blocks (use only those this project needs; "custom" is a free section for anything else): ${SECTION_TYPES.join(', ')}.
-Command kinds: renameProject, updateMeta, addSection, removeSection, duplicateSection, moveSection, renameSection, updateContent, updateItem, addItem, removeItem, updateStyle, addAnimation, removeAnimation, updateAnimation, setElementAnimation, updateTheme, replaceTheme.
+Command kinds: renameProject, addPage, renamePage, removePage, updateMeta, addSection, removeSection, duplicateSection, moveSection, renameSection, updateContent, updateItem, addItem, removeItem, updateStyle, addAnimation, removeAnimation, updateAnimation, setElementAnimation, updateTheme, replaceTheme.
 Current page sections: ${sections}.
 Every command is validated before it is applied; invalid commands are rejected. After the commands, list in plain text the facts the owner still needs to supply and any requested functionality that needs an external service or credentials.`;
 }

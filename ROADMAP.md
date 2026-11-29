@@ -10,7 +10,7 @@ Dynaweb Studio is built in phases. Each phase ends with a working, tested slice 
 | 3. Design engine | Design systems, section library, layout variants | Started |
 | 4. Animation engine | Parallax, scroll reveal, horizontal scroll | Working, being extended |
 | 5. AI integration | AI assistant that proposes commands to the site model | Not started |
-| 6. Export and publishing | Multi-page export with assets, hosting | Single-file export done |
+| 6. Export and publishing | Multi-page export with assets, hosting | Single-file and multi-page ZIP export done; hosting planned |
 | 7. Quality assurance | End-to-end tests, accessibility audit, release | Not started |
 
 ## Now
@@ -23,9 +23,9 @@ Dynaweb Studio is built in phases. Each phase ends with a working, tested slice 
 ## Next
 
 - AI design assistant: brief to design proposals; natural-language edits turned into validated commands
-- Multi-page sites with navigation
-- Assets panel with local image upload
-- ZIP export with pages, assets and fonts
+- Multi-page sites with navigation (done)
+- Assets panel with local image upload (done)
+- ZIP export with one folder per page, images embedded (done; fonts still load from Google Fonts)
 
 ## Later
 

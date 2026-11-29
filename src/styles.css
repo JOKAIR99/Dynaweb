@@ -119,3 +119,5 @@ textarea { resize: vertical; }
 .ed-asset-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; }
 .ed-asset-name { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-asset-grid button { font-size: 11px; padding: 1px 4px; }
+.ed-pages li { display: grid; }
+.ed-pages .ed-layer-tools { display: flex; }

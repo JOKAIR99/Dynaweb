@@ -12,7 +12,7 @@ import { AnimationPanel } from './panels/AnimationPanel';
 import { ThemePanel } from './panels/ThemePanel';
 import { SitePanel } from './panels/SitePanel';
 import { AssistantPanel } from './panels/AssistantPanel';
-import { download, exportHtml, slugify } from './exportSite';
+import { download, exportHtml, exportSiteZip, slugify } from './exportSite';
 import { AssetsPanel } from './panels/AssetsPanel';
 import { AssetStore, packProjectFile, processImage, resolveAssets, usedAssetIds } from '../assets/assets';
 import type { Asset } from '../assets/assets';
@@ -29,6 +29,7 @@ export function Editor({ initial, store, onClose }: Props) {
   const [pageId, setPageId] = useState(project.pages[0].id);
   const [selectedId, setSelectedId] = useState<string | null>(project.pages[0].sections[1]?.id ?? null);
   const [selectedElement, setSelectedElement] = useState<string | null>(null);
+  const [newPageTitle, setNewPageTitle] = useState('');
   const [device, setDevice] = useState<Device>('desktop');
   const [zoomChoice, setZoomChoice] = useState<number | 'fit'>('fit');
   const [canvasWidth, setCanvasWidth] = useState(1280);
@@ -133,7 +134,8 @@ export function Editor({ initial, store, onClose }: Props) {
   const placeholders = countPlaceholders(project);
   const exportSite = () => {
     if (placeholders > 0 && !window.confirm(`${placeholders} placeholder texts are still in [brackets]. Export anyway?`)) return;
-    download(`${slugify(project.name)}.html`, exportHtml(resolved), 'text/html');
+    if (resolved.pages.length > 1) download(`${slugify(project.name)}.zip`, exportSiteZip(resolved), 'application/zip');
+    else download(`${slugify(project.name)}.html`, exportHtml(resolved), 'text/html');
   };
 
   const width = DEVICES[device];
@@ -159,18 +161,46 @@ export function Editor({ initial, store, onClose }: Props) {
         </select>
         <button type="button" aria-pressed={preview} onClick={() => setPreview((p) => !p)}>{preview ? 'Edit' : 'Preview'}</button>
         <button type="button" onClick={() => download(`${slugify(project.name)}.dynaweb.json`, packProjectFile(project, assets), 'application/json')}>Save file</button>
-        <button type="button" className="ed-primary" onClick={exportSite}>Export HTML</button>
+        <button type="button" className="ed-primary" onClick={exportSite}>{project.pages.length > 1 ? 'Export site (ZIP)' : 'Export HTML'}</button>
         <button type="button" disabled title="Publishing arrives in Phase 6">Publish</button>
       </header>
       {lastError && <div className="ed-error" role="alert">{lastError} <button type="button" onClick={clearError}>Dismiss</button></div>}
 
       <aside className="ed-left" aria-label="Structure">
         <h2 className="ed-h">Pages</h2>
-        <ul className="ed-list">
+        <ul className="ed-list ed-pages">
           {project.pages.map((p) => (
-            <li key={p.id}><button type="button" aria-current={p.id === page.id} onClick={() => setPageId(p.id)}>{p.title}</button></li>
+            <li key={p.id}>
+              <button type="button" aria-current={p.id === page.id} onClick={() => { setPageId(p.id); setSelectedId(null); setSelectedElement(null); }}>
+                {p.title} <span className="ed-hint">/{p.slug}</span>
+              </button>
+              {p.id === page.id && (
+                <span className="ed-layer-tools">
+                  <button type="button" aria-label={`Rename page ${p.title}`} onClick={() => {
+                    const title = window.prompt('Page name', p.title)?.trim();
+                    if (title) dispatch({ kind: 'renamePage', pageId: p.id, title });
+                  }}>Rename</button>
+                  {p.slug !== '' && (
+                    <button type="button" className="ed-danger" aria-label={`Delete page ${p.title}`} onClick={() => {
+                      if (!window.confirm(`Delete the page "${p.title}" and its sections? Undo can bring it back.`)) return;
+                      dispatch({ kind: 'removePage', pageId: p.id });
+                      setPageId(project.pages[0].id);
+                    }}>Delete</button>
+                  )}
+                </span>
+              )}
+            </li>
           ))}
         </ul>
+        <form className="ed-row" onSubmit={(e) => {
+          e.preventDefault();
+          const title = newPageTitle.trim();
+          if (!title) return;
+          if (dispatch({ kind: 'addPage', title })) setNewPageTitle('');
+        }}>
+          <input type="text" aria-label="New page name" placeholder="New page name" maxLength={120} value={newPageTitle} onChange={(e) => setNewPageTitle(e.target.value)} />
+          <button type="submit" disabled={!newPageTitle.trim()}>Add</button>
+        </form>
         <h2 className="ed-h">Sections</h2>
         <ol className="ed-list ed-layers">
           {page.sections.map((s, i) => (
@@ -198,7 +228,7 @@ export function Editor({ initial, store, onClose }: Props) {
         <div className="ed-library">
           {SECTION_TYPES.map((t) => <button key={t} type="button" onClick={() => addSection(t)}>{SECTION_LABELS[t]}</button>)}
         </div>
-        <p className="ed-hint">Assets, more section types and multi-page sites arrive in Phase 3.</p>
+        <p className="ed-hint">Add pages above; with two or more pages, Export downloads the whole site as a ZIP.</p>
       </aside>
 
       <main className="ed-canvas" aria-label="Canvas" ref={canvas}>
