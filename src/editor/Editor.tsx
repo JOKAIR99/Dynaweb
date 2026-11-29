@@ -12,7 +12,7 @@ import { AnimationPanel } from './panels/AnimationPanel';
 import { ThemePanel } from './panels/ThemePanel';
 import { SitePanel } from './panels/SitePanel';
 import { AssistantPanel } from './panels/AssistantPanel';
-import { download, exportHtml, slugify } from './exportSite';
+import { download, exportHtml, exportSiteZip, slugify } from './exportSite';
 import { AssetsPanel } from './panels/AssetsPanel';
 import { AssetStore, packProjectFile, processImage, resolveAssets, usedAssetIds } from '../assets/assets';
 import type { Asset } from '../assets/assets';
@@ -134,7 +134,8 @@ export function Editor({ initial, store, onClose }: Props) {
   const placeholders = countPlaceholders(project);
   const exportSite = () => {
     if (placeholders > 0 && !window.confirm(`${placeholders} placeholder texts are still in [brackets]. Export anyway?`)) return;
-    download(`${slugify(project.name)}.html`, exportHtml(resolved), 'text/html');
+    if (resolved.pages.length > 1) download(`${slugify(project.name)}.zip`, exportSiteZip(resolved), 'application/zip');
+    else download(`${slugify(project.name)}.html`, exportHtml(resolved), 'text/html');
   };
 
   const width = DEVICES[device];
@@ -160,7 +161,7 @@ export function Editor({ initial, store, onClose }: Props) {
         </select>
         <button type="button" aria-pressed={preview} onClick={() => setPreview((p) => !p)}>{preview ? 'Edit' : 'Preview'}</button>
         <button type="button" onClick={() => download(`${slugify(project.name)}.dynaweb.json`, packProjectFile(project, assets), 'application/json')}>Save file</button>
-        <button type="button" className="ed-primary" onClick={exportSite}>Export HTML</button>
+        <button type="button" className="ed-primary" onClick={exportSite}>{project.pages.length > 1 ? 'Export site (ZIP)' : 'Export HTML'}</button>
         <button type="button" disabled title="Publishing arrives in Phase 6">Publish</button>
       </header>
       {lastError && <div className="ed-error" role="alert">{lastError} <button type="button" onClick={clearError}>Dismiss</button></div>}
@@ -227,7 +228,7 @@ export function Editor({ initial, store, onClose }: Props) {
         <div className="ed-library">
           {SECTION_TYPES.map((t) => <button key={t} type="button" onClick={() => addSection(t)}>{SECTION_LABELS[t]}</button>)}
         </div>
-        <p className="ed-hint">Assets, more section types and multi-page sites arrive in Phase 3.</p>
+        <p className="ed-hint">Add pages above; with two or more pages, Export downloads the whole site as a ZIP.</p>
       </aside>
 
       <main className="ed-canvas" aria-label="Canvas" ref={canvas}>
